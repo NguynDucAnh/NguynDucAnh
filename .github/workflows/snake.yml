@@ -1,0 +1,35 @@
+name: Contribution snake
+
+on:
+  schedule:
+    - cron: '23 17 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/snake.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-dark.svg?color_snake=#34d399&color_dots=#151b26,#163a7d,#1d4ed8,#3b82f6,#8fbcff
+            dist/snake-light.svg?color_snake=#10a874&color_dots=#e9edf4,#bcd4ff,#7db0ff,#3b82f6,#1d4ed8
+      # The output branch holds only the latest drawing, so main keeps a clean history.
+      - name: Publish to the output branch
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s snake-dark.svg && test -s snake-light.svg
+          git init -q -b output
+          git add snake-dark.svg snake-light.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'chore: update snake'
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
